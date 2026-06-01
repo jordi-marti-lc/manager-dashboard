@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Manager Risk Dashboard — Mockup</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+        colors: { ink: '#0f172a', panel: '#ffffff', canvas: '#f1f5f9' }
+      }
+    }
+  }
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Inter', system-ui, sans-serif; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  .tabular { font-variant-numeric: tabular-nums; }
+  .sev-critical { border-left-color: #dc2626; }
+  .sev-high     { border-left-color: #ea580c; }
+  .sev-medium   { border-left-color: #d97706; }
+  .sev-low      { border-left-color: #94a3b8; }
+  .pulse-dot { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+</style>
+</head>
+<body class="bg-canvas text-ink antialiased">
+
+<!-- ============ TOP BAR ============ -->
+<header class="sticky top-0 z-30 bg-white border-b border-slate-200">
+  <div class="max-w-[1400px] mx-auto px-4 sm:px-6">
+    <div class="flex items-center justify-between h-16 gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="h-9 w-9 rounded-lg bg-ink text-white grid place-items-center font-bold text-sm shrink-0">RD</div>
+        <div class="min-w-0">
+          <div class="text-[13px] font-semibold leading-tight truncate" id="managerName">Quentin Villas</div>
+          <div class="text-[11px] text-slate-500 leading-tight" id="managerSub">Manager · Phuket</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="hidden sm:flex items-center bg-slate-100 rounded-lg p-0.5 text-[13px] font-medium">
+          <button onclick="setTeam('sale')"  id="btnSale" class="px-3 py-1.5 rounded-md transition">Sale</button>
+          <button onclick="setTeam('rent')" id="btnRent" class="px-3 py-1.5 rounded-md transition">Rent</button>
+        </div>
+        <div class="hidden md:block text-right">
+          <div class="text-[11px] text-slate-400 leading-tight">Today</div>
+          <div class="text-[12px] font-semibold leading-tight" id="todayDate">—</div>
+        </div>
+        <button class="relative h-9 w-9 grid place-items-center rounded-lg hover:bg-slate-100">
+          <svg class="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.8 23.8 0 0 0 5.454-1.31A8.97 8.97 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.97 8.97 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24 24 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/></svg>
+          <span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-red-500 pulse-dot"></span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="flex gap-1 -mb-px text-[13px] font-medium">
+      <button onclick="setView('today')"  data-tab="today"  class="tab px-3 sm:px-4 py-2.5 border-b-2 transition">My team today</button>
+      <button onclick="setView('agents')" data-tab="agents" class="tab px-3 sm:px-4 py-2.5 border-b-2 transition">My agents</button>
+      <button onclick="setView('leads')"  data-tab="leads"  class="tab px-3 sm:px-4 py-2.5 border-b-2 transition">My leads</button>
+    </nav>
+  </div>
+</header>
+
+<main class="max-w-[1400px] mx-auto px-4 sm:px-6 py-5">
+
+  <!-- ============ VIEW: TODAY ============ -->
+  <section id="view-today">
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-5" id="kpiRow"></div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div class="lg:col-span-2">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-[15px] font-bold">Active risks</h2>
+          <div class="flex items-center gap-1.5 text-[12px]" id="sevLegend"></div>
+        </div>
+        <div class="space-y-2.5" id="riskFeed"></div>
+      </div>
+
+      <div class="space-y-5">
+        <div class="bg-white rounded-xl border border-slate-200 p-4">
+          <h3 class="text-[13px] font-bold mb-3 flex items-center gap-2">
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/></svg>
+            <span id="agendaTitle">Today's viewings</span>
+          </h3>
+          <div class="space-y-2.5" id="agendaList"></div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-4">
+          <h3 class="text-[13px] font-bold mb-3">Agents that need attention</h3>
+          <div class="space-y-1.5" id="atRiskAgents"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VIEW: AGENTS ============ -->
+  <section id="view-agents" class="hidden">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <h2 class="text-[15px] font-bold">My agents <span class="text-slate-400 font-medium" id="agentsCount"></span></h2>
+      <div class="flex items-center gap-2 text-[12px]">
+        <span class="text-slate-500">Sort:</span>
+        <select class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 font-medium" onchange="renderAgents(this.value)">
+          <option value="risk">Most risk first</option>
+          <option value="viewings">Fewest viewings</option>
+          <option value="name">Name</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3" id="agentGrid"></div>
+  </section>
+
+  <!-- ============ VIEW: LEADS ============ -->
+  <section id="view-leads" class="hidden">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <h2 class="text-[15px] font-bold">My leads <span class="text-slate-400 font-medium" id="leadsCount"></span></h2>
+      <div class="flex flex-wrap items-center gap-2 text-[12px]">
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
+          <input id="fSearch" oninput="renderLeads()" type="text" placeholder="Search by client name…"
+            class="bg-white border border-slate-200 rounded-lg pl-8 pr-3 py-1.5 font-medium w-52 focus:outline-none focus:ring-2 focus:ring-ink/15" />
+        </div>
+        <select class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 font-medium" id="fAgent" onchange="renderLeads()">
+          <option value="">All agents</option>
+        </select>
+        <select class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 font-medium" id="fStage" onchange="renderLeads()">
+          <option value="">All stages</option>
+        </select>
+        <label class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 font-medium cursor-pointer">
+          <input type="checkbox" id="fRisk" onchange="renderLeads()" class="accent-red-600"> Only with risk
+        </label>
+        <select class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 font-medium" id="fSort" onchange="renderLeads()">
+          <option value="urgency">Urgency</option>
+          <option value="stage">Stage</option>
+          <option value="inactivity">Days inactive</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-[13px]">
+          <thead>
+            <tr class="text-left text-[11px] uppercase tracking-wide text-slate-400 border-b border-slate-200">
+              <th class="font-semibold px-4 py-2.5">Client</th>
+              <th class="font-semibold px-4 py-2.5">Agent</th>
+              <th class="font-semibold px-4 py-2.5">Stage</th>
+              <th class="font-semibold px-4 py-2.5">Last contact</th>
+              <th class="font-semibold px-4 py-2.5">Risks</th>
+            </tr>
+          </thead>
+          <tbody id="leadRows"></tbody>
+        </table>
+      </div>
+      <div id="leadEmpty" class="hidden px-4 py-10 text-center text-[13px] text-slate-400">No leads match your filters.</div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ DETAIL DRAWER ============ -->
+<div id="drawer" class="fixed inset-0 z-40 hidden">
+  <div class="absolute inset-0 bg-ink/40" onclick="closeDrawer()"></div>
+  <aside class="absolute right-0 top-0 h-full w-full sm:w-[440px] bg-white shadow-2xl overflow-y-auto" id="drawerBody"></aside>
+</div>
+
+<footer class="max-w-[1400px] mx-auto px-6 py-6 text-[11px] text-slate-400">
+  Design mockup · fictitious data · read-only · Risk Dashboard v1
+</footer>
+
+<script>
+// ============================================================
+//  SEVERITY SYSTEM
+// ============================================================
+const SEV = {
+  critical: { label:'Critical', dot:'bg-red-600',    text:'text-red-700',    chip:'bg-red-50 text-red-700 ring-red-600/20',         bar:'sev-critical', rank:0 },
+  high:     { label:'High',     dot:'bg-orange-500',  text:'text-orange-700', chip:'bg-orange-50 text-orange-700 ring-orange-500/20', bar:'sev-high',     rank:1 },
+  medium:   { label:'Medium',   dot:'bg-amber-500',   text:'text-amber-700',  chip:'bg-amber-50 text-amber-700 ring-amber-500/20',   bar:'sev-medium',   rank:2 },
+  low:      { label:'Low',      dot:'bg-slate-400',   text:'text-slate-600',  chip:'bg-slate-100 text-slate-600 ring-slate-400/20',  bar:'sev-low',      rank:3 },
+}
+
+// ============================================================
+//  RISK CATALOG — by funnel stage (name · description · action)
+// ============================================================
+const RISKS = {
+  // ---- LEAD-IN ----
+  LEAD_NOT_CONTACTED:   { t:'Lead Not Contacted',        stage:'Lead-In',  d:"Agent hasn't contacted the lead within 30 minutes of claiming it.", a:'Have the agent make first contact now — the SLA is 30 minutes from claiming the lead.' },
+  CONTACT_MISMATCH:     { t:'Contact Activity Mismatch', stage:'Lead-In',  d:'Activity logged in the CRM but no real contact with the lead.',     a:'CRM shows activity but no real contact. Verify what actually happened with the client.' },
+  AGENT_SNOOZE_RISK:    { t:'Agent at Snooze Risk',      stage:'Lead-In',  d:'Agent about to be snoozed due to a high Lead-In rate (55%).',       a:"55% of the agent's leads are stuck in Lead-In; they'll be snoozed soon. Help them clear the backlog." },
+  STUCK_LEAD_IN:        { t:'Stuck in Lead-In',          stage:'Lead-In',  d:'Lead has been in Lead-In for more than a week.',                    a:'Lead stuck in Lead-In for over a week. Push it forward or discard it.' },
+  // ---- CONNECT ----
+  INCOMPLETE_QUALIFICATION:{ t:'Incomplete Qualification', stage:'Connect', d:'Lead advanced to Connect without complete qualification.',        a:'Moved to Connect without full qualification (budget, area, type, timeline). Ask the agent to complete it.' },
+  // ---- VIEWING BOOKED ----
+  POOR_MATCHING:        { t:"Properties Don't Match Client Profile", stage:'Viewing Booked', d:"Recommended properties don't match the client's qualification.", a:"Recommended properties don't match the client's qualified needs. Review the shortlist." },
+  WEAK_RECOMMENDATION:  { t:'Weak Property Recommendation', stage:'Viewing Booked', d:'Property recommendation with no explicit justification.',      a:'Recommendation sent with no explicit justification. Ask why these properties fit.' },
+  // ---- VIEWING COMPLETED ----
+  MISSING_FEEDBACK:     { t:'Missing Viewing Feedback',  stage:'Viewing Completed', d:'Viewing completed with no outcome recorded.',              a:'Viewing completed with no outcome recorded. Get the recap today.' },
+  LOW_QUALITY_FEEDBACK: { t:'Low-Quality Viewing Feedback', stage:'Viewing Completed', d:"Feedback exists but doesn't sufficiently explain what happened.", a:"Feedback exists but doesn't explain what happened. Ask for detail to decide next steps." },
+  // ---- OFFER ----
+  OFFER_AT_RISK:        { t:'Offer at Risk',             stage:'Offer',    d:'Deal in Offer with no activity for 2–4 weeks.',                     a:'Deal in Offer with no updates for 2–4 weeks. Get into the deal before it dies.' },
+  NEGOTIATION_STALLED:  { t:'Negotiation Stalled',       stage:'Offer',    d:'The negotiation appears blocked between the parties.',              a:'The negotiation looks blocked between the parties. Coach the agent on the next move.' },
+  INCOMPLETE_OFFER:     { t:'Incomplete Offer Submission', stage:'Offer',  d:"Offer submitted without following the playbook checklist.",         a:"Offer submitted without following the playbook checklist. Review what's missing." },
+  // ---- TRANSVERSAL ----
+  LEAD_GHOSTING:        { t:'Lead Ghosting Risk',        stage:'Transversal', d:'The client stops responding at any point in the funnel.',       a:'The client has stopped responding. Try a new channel or a re-engagement approach.' },
+  AGENT_INACTIVITY:     { t:'Agent Inactivity Risk',     stage:'Transversal', d:'The agent is not taking visible actions on the lead.',          a:"The agent isn't taking any visible actions on the lead. Address it directly." },
+}
+
+// stage chip colors for the funnel-stage tag
+const STAGE_TAG = {
+  'Lead-In':'bg-slate-100 text-slate-600',
+  'Connect':'bg-sky-50 text-sky-700',
+  'Viewing Booked':'bg-indigo-50 text-indigo-700',
+  'Viewing Completed':'bg-violet-50 text-violet-700',
+  'Offer':'bg-emerald-50 text-emerald-700',
+  'Transversal':'bg-amber-50 text-amber-700',
+}
+
+const STAGES = {
+  lead_in:{l:'Lead-In', c:'bg-slate-100 text-slate-600'},
+  connect:{l:'Connect', c:'bg-sky-100 text-sky-700'},
+  viewing_booked:{l:'Viewing Booked', c:'bg-indigo-100 text-indigo-700'},
+  viewing_completed:{l:'Viewing Done', c:'bg-violet-100 text-violet-700'},
+  offer:{l:'Offer', c:'bg-emerald-100 text-emerald-700'},
+  closed:{l:'Closed', c:'bg-green-600 text-white'},
+  lost:{l:'Lost', c:'bg-rose-100 text-rose-700'},
+}
+
+// ============================================================
+//  MOCK DATA
+// ============================================================
+const DATA = {
+  sale: {
+    manager: { name:'Quentin Villas', city:'Phuket' },
+    kpis: { activeLeads: 96, critical: 3, high: 4, agentsAtRisk: 3 },
+    agents: [
+      { id:'a1', name:'Marisa Chernarathan', init:'MC', viewings:5, target:4, deals:2, leads:11, risks:0, updated:'2h', status:'green' },
+      { id:'a2', name:'Thierry Agard',       init:'TA', viewings:1, target:4, deals:1, leads:14, risks:4, updated:'3d', status:'red' },
+      { id:'a3', name:'Matteo Mileo',        init:'MM', viewings:3, target:4, deals:1, leads:12, risks:4, updated:'5h', status:'amber' },
+      { id:'a4', name:'Jerry Minoret',       init:'JM', viewings:0, target:4, deals:0, leads:13, risks:5, updated:'4d', status:'red', new:true },
+    ],
+    leads: [
+      { id:'L-1042', client:'Patrick Cole',     agent:'Thierry Agard',       stage:'offer',             contact:'18d', inact:18, risks:[{id:'OFFER_AT_RISK',s:'critical'},{id:'NEGOTIATION_STALLED',s:'high'}] },
+      { id:'L-1051', client:'Emma Brandt',      agent:'Thierry Agard',       stage:'offer',             contact:'4d', inact:4,  risks:[{id:'LEAD_GHOSTING',s:'high'},{id:'INCOMPLETE_OFFER',s:'medium'}] },
+      { id:'L-1019', client:'Sarah Lindqvist',  agent:'Jerry Minoret',       stage:'viewing_completed', contact:'1d', inact:1,  risks:[{id:'MISSING_FEEDBACK',s:'critical'}] },
+      { id:'L-1101', client:'Tom Becker',       agent:'Jerry Minoret',       stage:'lead_in',           contact:'45m', inact:0, risks:[{id:'LEAD_NOT_CONTACTED',s:'critical'}] },
+      { id:'L-1067', client:'Anucha Pong',      agent:'Jerry Minoret',       stage:'viewing_booked',    contact:'3d', inact:3,  risks:[{id:'POOR_MATCHING',s:'medium'}] },
+      { id:'L-1099', client:'Lisa Møller',      agent:'Jerry Minoret',       stage:'connect',           contact:'7d', inact:7,  risks:[{id:'CONTACT_MISMATCH',s:'high'}] },
+      { id:'L-1031', client:'Mali Srisuk',      agent:'Matteo Mileo',        stage:'connect',           contact:'1d', inact:1,  risks:[{id:'INCOMPLETE_QUALIFICATION',s:'medium'}] },
+      { id:'L-1088', client:'Siriporn Kaewsai', agent:'Matteo Mileo',        stage:'viewing_completed', contact:'5d', inact:5,  risks:[{id:'LOW_QUALITY_FEEDBACK',s:'medium'}] },
+      { id:'L-1090', client:'David Chen',       agent:'Matteo Mileo',        stage:'lead_in',           contact:'9d', inact:9,  risks:[{id:'STUCK_LEAD_IN',s:'medium'}] },
+      { id:'L-1003', client:'Robert Klein',     agent:'Matteo Mileo',        stage:'connect',           contact:'6d', inact:6,  risks:[{id:'AGENT_INACTIVITY',s:'medium'}] },
+      { id:'L-1077', client:'Nat Boon',         agent:'Marisa Chernarathan', stage:'viewing_booked',    contact:'4h', inact:0,  risks:[] },
+      { id:'L-1012', client:'Ploen Wattana',    agent:'Marisa Chernarathan', stage:'connect',           contact:'1d', inact:1,  risks:[] },
+    ],
+    risks: [
+      { sev:'critical', id:'OFFER_AT_RISK',    agent:'Thierry Agard', lead:'L-1042 · Patrick Cole', ago:'18 days', detail:'Deal in Offer (THB 8.5M) with no updates for almost 3 weeks.' },
+      { sev:'critical', id:'MISSING_FEEDBACK', agent:'Jerry Minoret', lead:'L-1019 · Sarah Lindqvist', ago:'1 day', detail:'Viewing completed yesterday and no outcome recorded yet.' },
+      { sev:'critical', id:'LEAD_NOT_CONTACTED', agent:'Jerry Minoret', lead:'L-1101 · Tom Becker', ago:'45 min', detail:'Lead claimed 45 minutes ago and still no contact attempt (SLA is 30 min).' },
+      { sev:'high', id:'NEGOTIATION_STALLED', agent:'Thierry Agard', lead:'L-1042 · Patrick Cole', ago:'18 days', detail:'Negotiation looks blocked between the parties — no movement on price.' },
+      { sev:'high', id:'LEAD_GHOSTING',       agent:'Thierry Agard', lead:'L-1051 · Emma Brandt', ago:'4 days', detail:'Client has gone silent mid-negotiation.' },
+      { sev:'high', id:'CONTACT_MISMATCH',    agent:'Jerry Minoret', lead:'L-1099 · Lisa Møller', ago:'7 days', detail:'CRM shows logged activity but no real contact with the lead.' },
+      { sev:'high', id:'AGENT_SNOOZE_RISK',   agent:'Jerry Minoret', lead:'— agent', ago:'now', detail:'Jerry is about to be snoozed: 55% of his leads are stuck in Lead-In.' },
+      { sev:'medium', id:'INCOMPLETE_OFFER',  agent:'Thierry Agard', lead:'L-1051 · Emma Brandt', ago:'4 days', detail:'Offer submitted without following the playbook checklist.' },
+      { sev:'medium', id:'INCOMPLETE_QUALIFICATION', agent:'Matteo Mileo', lead:'L-1031 · Mali Srisuk', ago:'1 day', detail:'Advanced to Connect without completing qualification (budget/area missing).' },
+      { sev:'medium', id:'LOW_QUALITY_FEEDBACK', agent:'Matteo Mileo', lead:'L-1088 · Siriporn Kaewsai', ago:'5 days', detail:"Feedback recorded but it doesn't explain what happened in the viewing." },
+      { sev:'medium', id:'POOR_MATCHING',     agent:'Jerry Minoret', lead:'L-1067 · Anucha Pong', ago:'3 days', detail:"Recommended properties don't match the client's qualified profile." },
+      { sev:'medium', id:'STUCK_LEAD_IN',     agent:'Matteo Mileo', lead:'L-1090 · David Chen', ago:'9 days', detail:'Lead stuck in Lead-In for over a week.' },
+      { sev:'medium', id:'AGENT_INACTIVITY',  agent:'Matteo Mileo', lead:'L-1003 · Robert Klein', ago:'6 days', detail:'No visible agent actions on this lead for 6 days.' },
+    ],
+    agenda: [
+      { time:'10:30', client:'Nat Boon',    agent:'Marisa Chernarathan', place:'Layan Beach Villa', ok:true },
+      { time:'13:00', client:'Anucha Pong', agent:'Jerry Minoret',       place:'Surin 2BR Condo',   ok:false },
+      { time:'16:00', client:'Robert Klein',agent:'Matteo Mileo',        place:'Bang Tao Townhouse',ok:true },
+    ],
+    agendaTitle:"Today's viewings",
+  },
+
+  rent: {
+    manager: { name:'Kat Anan', city:'Bangkok' },
+    kpis: { activeLeads: 122, critical: 3, high: 3, agentsAtRisk: 3 },
+    agents: [
+      { id:'b1', name:'Lars Hougaard',   init:'LH', viewings:6, deals:7, leads:34, risks:1, updated:'1h', status:'amber', fr:1 },
+      { id:'b2', name:'Declan Rowland',  init:'DR', viewings:3, deals:5, leads:41, risks:5, updated:'2d', status:'red',   fr:3 },
+      { id:'b3', name:'Mark Ostrovskiy', init:'MO', viewings:4, deals:6, leads:22, risks:1, updated:'4h', status:'green', fr:0 },
+      { id:'b4', name:'Benoit Mahias',   init:'BM', viewings:1, deals:1, leads:25, risks:4, updated:'5h', status:'red',   fr:2, new:true },
+    ],
+    leads: [
+      { id:'R-2188', client:'Greg Hall',    agent:'Benoit Mahias',  stage:'lead_in',        contact:'50m', inact:0, fr:'9h',  risks:[{id:'LEAD_NOT_CONTACTED',s:'critical'}] },
+      { id:'R-2199', client:'Maria Lopez',  agent:'Benoit Mahias',  stage:'lead_in',        contact:'—',   inact:1, fr:'20h', risks:[{id:'LEAD_NOT_CONTACTED',s:'critical'}] },
+      { id:'R-2144', client:'Nuch Kamol',   agent:'Declan Rowland', stage:'connect',        contact:'8d',  inact:8, fr:'22h', risks:[{id:'LEAD_GHOSTING',s:'critical'}] },
+      { id:'R-2210', client:'Ratana Phim',  agent:'Declan Rowland', stage:'connect',        contact:'2d',  inact:2, fr:'18h', risks:[{id:'LEAD_GHOSTING',s:'high'}] },
+      { id:'R-2241', client:'Som Intra',    agent:'Declan Rowland', stage:'connect',        contact:'30h', inact:1, fr:'40h', risks:[{id:'CONTACT_MISMATCH',s:'high'}] },
+      { id:'R-2150', client:'Pim Tarana',   agent:'Benoit Mahias',  stage:'connect',        contact:'5d',  inact:5, fr:'3d',  risks:[{id:'AGENT_INACTIVITY',s:'medium'}] },
+      { id:'R-2177', client:'Lek Suphan',   agent:'Benoit Mahias',  stage:'connect',        contact:'3d',  inact:3, fr:'2d',  risks:[{id:'INCOMPLETE_QUALIFICATION',s:'medium'}] },
+      { id:'R-2233', client:'John Park',    agent:'Lars Hougaard',  stage:'viewing_booked', contact:'1d',  inact:1, fr:'5d',  risks:[{id:'WEAK_RECOMMENDATION',s:'medium'}] },
+      { id:'R-2260', client:'Sven Olsen',   agent:'Mark Ostrovskiy',stage:'lead_in',        contact:'4h',  inact:0, fr:'6d',  risks:[{id:'STUCK_LEAD_IN',s:'low'}] },
+      { id:'R-2205', client:'Emily Stone',  agent:'Mark Ostrovskiy',stage:'viewing_booked', contact:'6h',  inact:0, fr:'7d',  risks:[] },
+    ],
+    risks: [
+      { sev:'critical', id:'LEAD_NOT_CONTACTED', agent:'Benoit Mahias', lead:'R-2188 · Greg Hall', ago:'50 min', detail:'Lead claimed 50 minutes ago and never contacted — Force Release in 9h.' },
+      { sev:'critical', id:'LEAD_GHOSTING',      agent:'Declan Rowland', lead:'R-2144 · Nuch Kamol', ago:'8 days', detail:'Client went silent; lead will Force Release in 22h.' },
+      { sev:'critical', id:'LEAD_NOT_CONTACTED', agent:'Benoit Mahias', lead:'R-2199 · Maria Lopez', ago:'1 day', detail:'New joiner: lead never contacted — Force Release in 20h.' },
+      { sev:'high', id:'LEAD_GHOSTING',     agent:'Declan Rowland', lead:'R-2210 · Ratana Phim', ago:'2 days', detail:'Client stopped responding; Force Release in 18h.' },
+      { sev:'high', id:'CONTACT_MISMATCH',  agent:'Declan Rowland', lead:'R-2241 · Som Intra', ago:'30 hours', detail:'CRM activity logged but no real contact with the client.' },
+      { sev:'high', id:'AGENT_SNOOZE_RISK', agent:'Declan Rowland', lead:'— agent', ago:'now', detail:'Declan about to be snoozed by a high Lead-In rate (55%).' },
+      { sev:'medium', id:'AGENT_INACTIVITY', agent:'Declan Rowland', lead:'— agent', ago:'now', detail:'41 active leads — several show no recent visible activity.' },
+      { sev:'medium', id:'WEAK_RECOMMENDATION', agent:'Lars Hougaard', lead:'R-2233 · John Park', ago:'1 day', detail:'Property recommendation sent with no explicit justification.' },
+      { sev:'medium', id:'INCOMPLETE_QUALIFICATION', agent:'Benoit Mahias', lead:'R-2177 · Lek Suphan', ago:'3 days', detail:'Advanced to Connect without completing qualification.' },
+      { sev:'medium', id:'AGENT_INACTIVITY', agent:'Benoit Mahias', lead:'R-2150 · Pim Tarana', ago:'5 days', detail:'No visible actions on this lead for 5 days.' },
+      { sev:'low', id:'STUCK_LEAD_IN',      agent:'Mark Ostrovskiy', lead:'R-2260 · Sven Olsen', ago:'8 days', detail:'Lead has been in Lead-In for over a week.' },
+    ],
+    agenda: [
+      { time:'<9h',  client:'Greg Hall',   agent:'Benoit Mahias',  place:'R-2188 · not contacted', ok:false, fr:true },
+      { time:'<18h', client:'Ratana Phim', agent:'Declan Rowland', place:'R-2210 · ghosting', ok:false, fr:true },
+      { time:'<20h', client:'Maria Lopez', agent:'Benoit Mahias',  place:'R-2199 · not contacted', ok:false, fr:true },
+      { time:'<22h', client:'Nuch Kamol',  agent:'Declan Rowland', place:'R-2144 · ghosting', ok:false, fr:true },
+    ],
+    agendaTitle:'Imminent Force Releases',
+  }
+}
+
+// ============================================================
+//  STATE + RENDER
+// ============================================================
+let team = 'sale'
+let view = 'today'
+function d() { return DATA[team] }
+
+function setTeam(t) {
+  team = t
+  const d_ = DATA[t]
+  document.getElementById('managerName').textContent = d_.manager.name
+  document.getElementById('managerSub').textContent = `Manager · ${d_.manager.city} · ${t==='sale'?'Sale':'Rent'}`
+  document.getElementById('btnSale').className = `px-3 py-1.5 rounded-md transition ${t==='sale'?'bg-white shadow-sm text-ink':'text-slate-500'}`
+  document.getElementById('btnRent').className = `px-3 py-1.5 rounded-md transition ${t==='rent'?'bg-white shadow-sm text-ink':'text-slate-500'}`
+  const s = document.getElementById('fSearch'); if (s) s.value = ''
+  renderAll()
+}
+
+function setView(v) {
+  view = v
+  ;['today','agents','leads'].forEach(x=>{
+    document.getElementById('view-'+x).classList.toggle('hidden', x!==v)
+  })
+  document.querySelectorAll('.tab').forEach(b=>{
+    const on = b.dataset.tab===v
+    b.className = `tab px-3 sm:px-4 py-2.5 border-b-2 transition ${on?'border-ink text-ink font-semibold':'border-transparent text-slate-500 hover:text-slate-700'}`
+  })
+}
+
+function renderAll() {
+  renderKpis(); renderLegend(); renderFeed(); renderAgenda(); renderAtRisk();
+  renderAgents('risk'); buildLeadFilters(); renderLeads();
+}
+
+// ---- KPIs ----
+function renderKpis() {
+  const k = d().kpis
+  const cards = [
+    { label:'Active leads', val:k.activeLeads, sub:'in the team', tone:'slate', icon:'M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5' },
+    { label:'Critical risks', val:k.critical, sub:'need action today', tone:'red', icon:'M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z' },
+    { label:'High risks', val:k.high, sub:'this week', tone:'orange', icon:'M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z' },
+    { label:'Agents at risk', val:k.agentsAtRisk, sub:`of ${d().agents.length}`, tone:'amber', icon:'M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z' },
+  ]
+  const tone = { slate:'text-slate-400', red:'text-red-500', orange:'text-orange-500', amber:'text-amber-500' }
+  const valTone = { slate:'text-ink', red:'text-red-600', orange:'text-orange-600', amber:'text-amber-600' }
+  document.getElementById('kpiRow').innerHTML =
+    `<div class="bg-gradient-to-br from-ink to-slate-700 text-white rounded-xl p-4 flex flex-col justify-between col-span-2 lg:col-span-1">
+       <div class="text-[11px] font-medium text-slate-300">Team status</div>
+       <div class="mt-2">
+         <div class="text-[26px] font-extrabold leading-none">${k.critical+k.high} <span class="text-[13px] font-medium text-slate-300">to review</span></div>
+         <div class="text-[11px] text-slate-300 mt-1">${d().manager.name.split(' ')[0]} · ${team==='sale'?'Sale':'Rent'}</div>
+       </div>
+     </div>` +
+    cards.map(c=>`
+      <div class="bg-white rounded-xl border border-slate-200 p-4 flex flex-col justify-between">
+        <div class="flex items-start justify-between">
+          <span class="text-[11px] font-medium text-slate-500">${c.label}</span>
+          <svg class="w-4 h-4 ${tone[c.tone]}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="${c.icon}"/></svg>
+        </div>
+        <div class="mt-2">
+          <div class="text-[26px] font-extrabold leading-none tabular ${valTone[c.tone]}">${c.val}</div>
+          <div class="text-[11px] text-slate-400 mt-1">${c.sub}</div>
+        </div>
+      </div>`).join('')
+}
+
+function renderLegend() {
+  document.getElementById('sevLegend').innerHTML = Object.values(SEV).map(s=>
+    `<span class="inline-flex items-center gap-1 text-slate-500"><span class="h-2 w-2 rounded-full ${s.dot}"></span>${s.label}</span>`
+  ).join('<span class="text-slate-300">·</span>')
+}
+
+function renderFeed() {
+  const sorted = [...d().risks].sort((a,b)=>SEV[a.sev].rank-SEV[b.sev].rank)
+  document.getElementById('riskFeed').innerHTML = sorted.map((r,i)=>{
+    const s = SEV[r.sev]; const rk = RISKS[r.id]
+    return `
+    <button onclick="openRisk(${i})" class="w-full text-left bg-white rounded-xl border border-slate-200 border-l-4 ${s.bar} p-3.5 hover:shadow-md hover:border-slate-300 transition group">
+      <div class="flex items-start gap-3">
+        <span class="mt-1 h-2.5 w-2.5 rounded-full ${s.dot} ${r.sev==='critical'?'pulse-dot':''} shrink-0"></span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded ring-1 ${s.chip}">${s.label}</span>
+            <span class="text-[14px] font-semibold">${rk.t}</span>
+            <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full ${STAGE_TAG[rk.stage]}">${rk.stage}</span>
+          </div>
+          <div class="text-[12.5px] text-slate-600 mt-1">${r.detail}</div>
+          <div class="flex items-center gap-2 mt-2 text-[11.5px] text-slate-500 flex-wrap">
+            <span class="inline-flex items-center gap-1 font-medium text-slate-700">
+              <span class="h-4 w-4 rounded-full bg-slate-200 grid place-items-center text-[8px] font-bold">${initialsOf(r.agent)}</span>
+              ${r.agent}
+            </span>
+            ${r.lead?`<span class="text-slate-300">·</span><span>${r.lead}</span>`:''}
+            <span class="text-slate-300">·</span>
+            <span class="text-slate-400">${r.ago}</span>
+          </div>
+        </div>
+        <svg class="w-4 h-4 text-slate-300 group-hover:text-slate-500 shrink-0 mt-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+      </div>
+    </button>`
+  }).join('')
+}
+
+function initialsOf(name){ return name.replace('—','').trim().split(' ').filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase() || '—' }
+
+function renderAgenda() {
+  document.getElementById('agendaTitle').textContent = d().agendaTitle
+  document.getElementById('agendaList').innerHTML = d().agenda.map(a=>`
+    <div class="flex items-center gap-3">
+      <div class="text-[12px] font-bold tabular ${a.fr?'text-red-600':'text-slate-700'} w-12 shrink-0">${a.time}</div>
+      <div class="min-w-0 flex-1">
+        <div class="text-[12.5px] font-medium truncate">${a.client}</div>
+        <div class="text-[11px] text-slate-400 truncate">${a.place} · ${a.agent}</div>
+      </div>
+      <span class="h-2 w-2 rounded-full ${a.ok?'bg-emerald-500':'bg-red-500'} shrink-0"></span>
+    </div>`).join('')
+}
+
+function renderAtRisk() {
+  const list = d().agents.filter(a=>a.status!=='green').sort((a,b)=>b.risks-a.risks)
+  document.getElementById('atRiskAgents').innerHTML = list.map(a=>`
+    <button onclick="openAgent('${a.id}')" class="w-full flex items-center gap-2.5 p-2 rounded-lg hover:bg-slate-50 transition text-left">
+      <span class="h-7 w-7 rounded-full grid place-items-center text-[10px] font-bold ${a.status==='red'?'bg-red-100 text-red-700':'bg-amber-100 text-amber-700'}">${a.init}</span>
+      <span class="flex-1 min-w-0">
+        <span class="block text-[12.5px] font-medium truncate">${a.name} ${a.new?'<span class="text-[9px] font-bold uppercase bg-sky-100 text-sky-700 px-1 py-0.5 rounded ml-1">New</span>':''}</span>
+        <span class="block text-[11px] text-slate-400">${a.risks} risks · CRM ${a.updated}</span>
+      </span>
+      <span class="text-[11px] font-semibold ${a.status==='red'?'text-red-600':'text-amber-600'}">${team==='sale'?a.viewings+'/4 vw':a.fr+' FR'}</span>
+    </button>`).join('')
+}
+
+function renderAgents(sortBy='risk') {
+  const arr = [...d().agents]
+  if (sortBy==='risk') arr.sort((a,b)=>b.risks-a.risks)
+  if (sortBy==='viewings') arr.sort((a,b)=>a.viewings-b.viewings)
+  if (sortBy==='name') arr.sort((a,b)=>a.name.localeCompare(b.name))
+  document.getElementById('agentsCount').textContent = `(${arr.length})`
+  const ring = { green:'ring-emerald-500/60', amber:'ring-amber-500/60', red:'ring-red-500/70' }
+  const statusLabel = { green:'OK', amber:'Watch', red:'At risk' }
+  const statusChip = { green:'bg-emerald-50 text-emerald-700', amber:'bg-amber-50 text-amber-700', red:'bg-red-50 text-red-700' }
+  document.getElementById('agentGrid').innerHTML = arr.map(a=>{
+    const metric1 = team==='sale'
+      ? { l:'Viewings', v:`${a.viewings}/4`, warn:a.viewings<4 }
+      : { l:'Force Rel.', v:`${a.fr}`, warn:a.fr>0 }
+    return `
+    <button onclick="openAgent('${a.id}')" class="text-left bg-white rounded-xl border border-slate-200 p-4 hover:shadow-md hover:border-slate-300 transition ring-1 ring-inset ${ring[a.status]}">
+      <div class="flex items-center gap-3">
+        <span class="h-11 w-11 rounded-full grid place-items-center text-[14px] font-bold ${a.status==='red'?'bg-red-100 text-red-700':a.status==='amber'?'bg-amber-100 text-amber-700':'bg-emerald-100 text-emerald-700'}">${a.init}</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[14px] font-semibold truncate">${a.name}</span>
+            ${a.new?'<span class="text-[9px] font-bold uppercase bg-sky-100 text-sky-700 px-1 py-0.5 rounded">New</span>':''}
+          </div>
+          <div class="text-[11px] text-slate-400">CRM updated ${a.updated} ago</div>
+        </div>
+        <span class="text-[10px] font-bold uppercase px-2 py-1 rounded-full ${statusChip[a.status]}">${statusLabel[a.status]}</span>
+      </div>
+      <div class="grid grid-cols-3 gap-2 mt-4 text-center">
+        <div class="rounded-lg bg-slate-50 py-2">
+          <div class="text-[16px] font-extrabold tabular ${metric1.warn?'text-red-600':'text-ink'}">${metric1.v}</div>
+          <div class="text-[10px] text-slate-400">${metric1.l}</div>
+        </div>
+        <div class="rounded-lg bg-slate-50 py-2">
+          <div class="text-[16px] font-extrabold tabular">${a.leads}</div>
+          <div class="text-[10px] text-slate-400">Active leads</div>
+        </div>
+        <div class="rounded-lg ${a.risks>0?'bg-red-50':'bg-slate-50'} py-2">
+          <div class="text-[16px] font-extrabold tabular ${a.risks>0?'text-red-600':'text-ink'}">${a.risks}</div>
+          <div class="text-[10px] text-slate-400">Risks</div>
+        </div>
+      </div>
+    </button>`
+  }).join('')
+}
+
+function buildLeadFilters() {
+  const fa = document.getElementById('fAgent')
+  const fs = document.getElementById('fStage')
+  fa.innerHTML = '<option value="">All agents</option>' + [...new Set(d().leads.map(l=>l.agent))].map(a=>`<option>${a}</option>`).join('')
+  const stages = [...new Set(d().leads.map(l=>l.stage))]
+  fs.innerHTML = '<option value="">All stages</option>' + stages.map(s=>`<option value="${s}">${STAGES[s].l}</option>`).join('')
+}
+
+function leadTopSev(l) { return l.risks.length ? Math.min(...l.risks.map(r=>SEV[r.s].rank)) : 99 }
+
+function renderLeads() {
+  let arr = [...d().leads]
+  const q  = (document.getElementById('fSearch').value || '').trim().toLowerCase()
+  const fa = document.getElementById('fAgent').value
+  const fs = document.getElementById('fStage').value
+  const fr = document.getElementById('fRisk').checked
+  const sort = document.getElementById('fSort').value
+  if (q)  arr = arr.filter(l=>l.client.toLowerCase().includes(q) || l.id.toLowerCase().includes(q))
+  if (fa) arr = arr.filter(l=>l.agent===fa)
+  if (fs) arr = arr.filter(l=>l.stage===fs)
+  if (fr) arr = arr.filter(l=>l.risks.length>0)
+  if (sort==='urgency') arr.sort((a,b)=>leadTopSev(a)-leadTopSev(b))
+  if (sort==='stage') arr.sort((a,b)=>a.stage.localeCompare(b.stage))
+  if (sort==='inactivity') arr.sort((a,b)=>b.inact-a.inact)
+
+  document.getElementById('leadsCount').textContent = `(${arr.length})`
+  document.getElementById('leadEmpty').classList.toggle('hidden', arr.length>0)
+  document.getElementById('leadRows').innerHTML = arr.map(l=>{
+    const st = STAGES[l.stage]
+    const risksHtml = l.risks.length
+      ? l.risks.map(r=>`<span class="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded ring-1 ${SEV[r.s].chip}"><span class="h-1.5 w-1.5 rounded-full ${SEV[r.s].dot}"></span>${RISKS[r.id].t}</span>`).join(' ')
+      : '<span class="text-[11px] text-slate-300">—</span>'
+    const frBadge = (team==='rent' && l.fr) ? `<span class="ml-2 text-[10px] font-bold text-red-600">FR ${l.fr}</span>` : ''
+    return `
+    <tr class="border-b border-slate-100 hover:bg-slate-50 cursor-pointer" onclick="openLead('${l.id}')">
+      <td class="px-4 py-3">
+        <div class="font-medium text-[13px]">${l.client}</div>
+        <div class="text-[11px] text-slate-400 font-mono">${l.id}${frBadge}</div>
+      </td>
+      <td class="px-4 py-3 text-slate-600">${l.agent}</td>
+      <td class="px-4 py-3"><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${st.c}">${st.l}</span></td>
+      <td class="px-4 py-3 text-slate-500 tabular">${l.contact==='—'?'—':l.contact+' ago'}</td>
+      <td class="px-4 py-3"><div class="flex flex-wrap gap-1">${risksHtml}</div></td>
+    </tr>`
+  }).join('')
+}
+
+// ============================================================
+//  DRAWER
+// ============================================================
+function openDrawerHtml(html) {
+  document.getElementById('drawerBody').innerHTML = html
+  document.getElementById('drawer').classList.remove('hidden')
+}
+function closeDrawer(){ document.getElementById('drawer').classList.add('hidden') }
+
+function drawerHeader(title, sub) {
+  return `<div class="sticky top-0 bg-white border-b border-slate-200 px-5 py-4 flex items-start justify-between">
+    <div><div class="text-[15px] font-bold">${title}</div><div class="text-[12px] text-slate-500">${sub}</div></div>
+    <button onclick="closeDrawer()" class="h-8 w-8 grid place-items-center rounded-lg hover:bg-slate-100"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg></button>
+  </div>`
+}
+
+function openRisk(i) {
+  const sorted = [...d().risks].sort((a,b)=>SEV[a.sev].rank-SEV[b.sev].rank)
+  const r = sorted[i]; const s = SEV[r.sev]; const rk = RISKS[r.id]
+  openDrawerHtml(
+    drawerHeader(rk.t, `${rk.stage} · ${r.agent}`) +
+    `<div class="p-5 space-y-5">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="inline-flex items-center gap-2 text-[11px] font-bold uppercase px-2.5 py-1 rounded-full ring-1 ${s.chip}">
+          <span class="h-2 w-2 rounded-full ${s.dot}"></span>${s.label}
+        </span>
+        <span class="text-[11px] font-medium px-2.5 py-1 rounded-full ${STAGE_TAG[rk.stage]}">Funnel: ${rk.stage}</span>
+      </div>
+      <div>
+        <div class="text-[11px] font-semibold uppercase text-slate-400 mb-1">What's happening</div>
+        <p class="text-[13.5px] text-slate-700">${r.detail}</p>
+        <p class="text-[12px] text-slate-400 mt-1">${rk.d}</p>
+      </div>
+      ${r.lead && !r.lead.startsWith('—')?`<div class="bg-slate-50 rounded-lg p-3">
+        <div class="text-[11px] font-semibold uppercase text-slate-400 mb-1">Affected lead</div>
+        <div class="text-[13px] font-medium">${r.lead}</div>
+      </div>`:''}
+      <div class="bg-indigo-50 border border-indigo-100 rounded-lg p-3">
+        <div class="text-[11px] font-semibold uppercase text-indigo-500 mb-1 flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"/></svg>
+          Suggested action
+        </div>
+        <p class="text-[13.5px] text-indigo-900">${rk.a}</p>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button class="flex-1 bg-ink text-white rounded-lg py-2.5 text-[13px] font-semibold hover:bg-slate-800">Mark reviewed</button>
+        <button class="px-4 bg-slate-100 rounded-lg py-2.5 text-[13px] font-semibold hover:bg-slate-200">Snooze</button>
+      </div>
+      <div class="text-[11px] text-slate-400">Detected ${r.ago} · read-only (does not write to PopDeal)</div>
+    </div>`
+  )
+}
+
+function openAgent(id) {
+  const a = d().agents.find(x=>x.id===id)
+  const agentRisks = d().risks.filter(r=>r.agent===a.name).sort((x,y)=>SEV[x.sev].rank-SEV[y.sev].rank)
+  const agentLeads = d().leads.filter(l=>l.agent===a.name)
+  const m1 = team==='sale' ? `${a.viewings}/4 viewings` : `${a.fr} Force Releases`
+  openDrawerHtml(
+    drawerHeader(a.name + (a.new?' · New':''), `${m1} · ${a.leads} leads · CRM ${a.updated} ago`) +
+    `<div class="p-5 space-y-5">
+      <div class="grid grid-cols-3 gap-2 text-center">
+        ${[['Viewings/wk', team==='sale'?`${a.viewings}/4`:a.viewings, team==='sale'&&a.viewings<4],
+           ['Deals closed', a.deals, a.deals===0],
+           ['Risks', a.risks, a.risks>0]].map(([l,v,w])=>`
+          <div class="rounded-lg bg-slate-50 py-3"><div class="text-[18px] font-extrabold tabular ${w?'text-red-600':''}">${v}</div><div class="text-[10px] text-slate-400">${l}</div></div>`).join('')}
+      </div>
+      <div>
+        <div class="text-[11px] font-semibold uppercase text-slate-400 mb-2">Agent risks (${agentRisks.length})</div>
+        <div class="space-y-2">
+          ${agentRisks.length?agentRisks.map(r=>`
+            <div class="border border-slate-200 border-l-4 ${SEV[r.sev].bar} rounded-lg p-2.5">
+              <div class="flex items-center gap-2"><span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ring-1 ${SEV[r.sev].chip}">${SEV[r.sev].label}</span><span class="text-[12.5px] font-semibold">${RISKS[r.id].t}</span></div>
+              <div class="text-[11.5px] text-slate-500 mt-0.5">${r.detail}</div>
+            </div>`).join(''):'<div class="text-[12px] text-slate-400">No active risks. 🎉</div>'}
+        </div>
+      </div>
+      <div>
+        <div class="text-[11px] font-semibold uppercase text-slate-400 mb-2">Leads (${agentLeads.length})</div>
+        <div class="space-y-1.5">
+          ${agentLeads.map(l=>`
+            <div class="flex items-center justify-between py-1.5 border-b border-slate-100">
+              <div><div class="text-[12.5px] font-medium">${l.client}</div><div class="text-[10px] text-slate-400 font-mono">${l.id}</div></div>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${STAGES[l.stage].c}">${STAGES[l.stage].l}</span>
+                ${l.risks.length?`<span class="h-2 w-2 rounded-full ${SEV[[...l.risks].sort((p,q)=>SEV[p.s].rank-SEV[q.s].rank)[0].s].dot}"></span>`:''}
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>
+      <button class="w-full bg-slate-100 rounded-lg py-2.5 text-[13px] font-semibold hover:bg-slate-200">Prepare 1:1 with ${a.name.split(' ')[0]}</button>
+    </div>`
+  )
+}
+
+function openLead(id) {
+  const l = d().leads.find(x=>x.id===id)
+  const risks = [...l.risks].sort((a,b)=>SEV[a.s].rank-SEV[b.s].rank)
+  openDrawerHtml(
+    drawerHeader(l.client, `${l.id} · ${l.agent}`) +
+    `<div class="p-5 space-y-5">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-[12px] font-semibold px-2.5 py-1 rounded-full ${STAGES[l.stage].c}">${STAGES[l.stage].l}</span>
+        <span class="text-[12px] text-slate-500">Last contact ${l.contact==='—'?'—':l.contact+' ago'}</span>
+        ${team==='rent'&&l.fr?`<span class="text-[12px] font-bold text-red-600">Force Release in ${l.fr}</span>`:''}
+      </div>
+      <div>
+        <div class="text-[11px] font-semibold uppercase text-slate-400 mb-2">Pipeline</div>
+        <div class="flex items-center gap-1">
+          ${['lead_in','connect','viewing_booked','viewing_completed','offer','closed'].map((stg,idx,arr)=>{
+            const order = arr.indexOf(l.stage); const done = idx<=order
+            return `<div class="flex-1 h-1.5 rounded-full ${done?'bg-ink':'bg-slate-200'}"></div>`
+          }).join('')}
+        </div>
+        <div class="flex justify-between text-[9px] text-slate-400 mt-1"><span>Lead-In</span><span>Offer</span><span>Closed</span></div>
+      </div>
+      <div>
+        <div class="text-[11px] font-semibold uppercase text-slate-400 mb-2">Detected risks (${risks.length})</div>
+        <div class="space-y-2">
+          ${risks.length?risks.map(r=>`
+            <div class="border border-slate-200 border-l-4 ${SEV[r.s].bar} rounded-lg p-2.5">
+              <div class="flex items-center gap-2"><span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ring-1 ${SEV[r.s].chip}">${SEV[r.s].label}</span><span class="text-[12.5px] font-semibold">${RISKS[r.id].t}</span></div>
+              <div class="text-[12px] text-indigo-700 mt-1">→ ${RISKS[r.id].a}</div>
+            </div>`).join(''):'<div class="text-[12px] text-slate-400">No risks. This lead is on track.</div>'}
+        </div>
+      </div>
+      <div class="text-[11px] text-slate-400">Read-only view · data comes from PopDeal</div>
+    </div>`
+  )
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+document.getElementById('todayDate').textContent =
+  new Date().toLocaleDateString('en-US',{weekday:'short',day:'numeric',month:'short'})
+setTeam('sale')
+setView('today')
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeDrawer() })
+</script>
+</body>
+</html>
